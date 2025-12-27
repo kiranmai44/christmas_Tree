@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Happy Christmas – Perfect Tree Frame</title>
+<style>
+html,body{
+  margin:0;
+  padding:0;
+  width:100%;
+  height:100%;
+  background:black;
+  overflow:hidden;
+}
+#text{
+  position:absolute;
+  bottom:20px;
+  width:100%;
+  text-align:center;
+  font-family:Segoe UI, sans-serif;
+  font-size:58px;
+  font-weight:bold;
+  color:gold;
+  text-shadow:0 0 18px gold,0 0 38px gold;
+}
+</style>
+</head>
+
+<body>
+<div id="text"></div>
+
+<script src="https://unpkg.com/three@0.158.0/build/three.min.js"></script>
+
+<script>
+/* ============ SCENE ============ */
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x000000, 30, 200);
+
+const camera = new THREE.PerspectiveCamera(
+  60,
+  innerWidth/innerHeight,
+  0.1,
+  1000
+);
+
+/* 🔥 CAMERA PERFECT POSITION */
+camera.position.set(0,10,58);
+camera.lookAt(0,8,0);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(devicePixelRatio);
+document.body.appendChild(renderer.domElement);
+
+/* ============ BACKGROUND STARS ============ */
+const starGeo = new THREE.BufferGeometry();
+const starCount = 2800;
+const starPos = [];
+
+for(let i=0;i<starCount;i++){
+  starPos.push(
+    (Math.random()-0.5)*450,
+    Math.random()*220,
+    (Math.random()-0.5)*450
+  );
+}
+starGeo.setAttribute(
+  "position",
+  new THREE.Float32BufferAttribute(starPos,3)
+);
+
+scene.add(
+  new THREE.Points(
+    starGeo,
+    new THREE.PointsMaterial({
+      color:0x99ddff,
+      size:0.7,
+      transparent:true,
+      opacity:0.85
+    })
+  )
+);
+
+/* ============ TREE SPIRAL ============ */
+const spiralGroup = new THREE.Group();
+scene.add(spiralGroup);
+
+const points=[];
+const layers=6400;     // dense
+const height=36;       // tree height
+const turns=30;
+
+for(let i=0;i<layers;i++){
+  const t=i/layers;
+  const angle=t*Math.PI*turns;
+  const radius=(1-t)*17;
+  points.push(
+    Math.cos(angle)*radius,
+    t*height,
+    Math.sin(angle)*radius
+  );
+}
+
+const treeGeo=new THREE.BufferGeometry();
+treeGeo.setAttribute(
+  "position",
+  new THREE.Float32BufferAttribute(points,3)
+);
+
+const tree=new THREE.Points(
+  treeGeo,
+  new THREE.PointsMaterial({
+    color:0x88e6ff,
+    size:0.25,
+    transparent:true,
+    opacity:0.9,
+    blending:THREE.AdditiveBlending
+  })
+);
+
+/* 🔥 TREE POSITION FIX */
+tree.position.y=-14;   // bottom fully visible
+spiralGroup.add(tree);
+
+/* ============ SPARKLE ============ */
+const sparkGeo=new THREE.BufferGeometry();
+sparkGeo.setAttribute(
+  "position",
+  new THREE.Float32BufferAttribute([0,0,0],3)
+);
+
+const sparkMat=new THREE.PointsMaterial({
+  color:0xffd700,
+  size:1.6,
+  transparent:true,
+  opacity:1,
+  blending:THREE.AdditiveBlending
+});
+
+const sparkle=new THREE.Points(sparkGeo,sparkMat);
+scene.add(sparkle);
+
+/* ============ LIGHT ============ */
+scene.add(new THREE.PointLight(0xffdd88,2.1,250));
+
+/* ============ TEXT ============ */
+const msg="HAPPY CHRISTMAS";
+const textEl=document.getElementById("text");
+let idx=0;
+
+const textInterval=setInterval(()=>{
+  if(idx<=msg.length){
+    textEl.textContent=msg.slice(0,idx);
+    idx++;
+  } else clearInterval(textInterval);
+},130);
+
+/* ============ ANIMATION ============ */
+let t=0;
+
+function animate(){
+  requestAnimationFrame(animate);
+
+  /* smooth rotation */
+  spiralGroup.rotation.y+=0.0016;
+
+  /* sparkle spiral travel */
+  const tt=t%1;
+  const angle=tt*Math.PI*turns;
+  const radius=(1-tt)*17;
+
+  sparkle.position.set(
+    Math.cos(angle)*radius,
+    tt*height-14,
+    Math.sin(angle)*radius
+  );
+
+  sparkMat.size=1.5+Math.sin(t*5)*0.3;
+  t+=0.002;   // slow speed
+
+  renderer.render(scene,camera);
+}
+animate();
+
+/* ============ RESIZE ============ */
+addEventListener("resize",()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
